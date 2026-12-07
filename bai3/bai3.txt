@@ -1,0 +1,110 @@
+1. List lệnh cài đặt trên Ubuntu
+Bước 1: Cập nhật hệ thống
+sudo apt update
+sudo apt upgrade -y
+
+
+Bước 2: Cài đặt Nginx và Certbot
+sudo apt install nginx certbot python3-certbot-nginx -y
+
+
+Bước 3: Khởi động Nginx
+sudo systemctl enable --now nginx
+
+
+Bước 4: Mở firewall
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+
+
+Bước 5: Cấp phát SSL và tự động cấu hình Nginx
+sudo certbot --nginx -d api.my-ecommerce.com
+
+
+Bước 6: Kiểm tra chứng chỉ
+sudo certbot certificates
+
+
+2. Mẫu cấu hình HTTPS Nginx
+File: /etc/nginx/sites-available/default
+
+# HTTP: Redirect sang HTTPS
+server {
+    listen 80;
+    listen [::]:80;
+
+    server_name api.my-ecommerce.com;
+
+    return 301 https://$host$request_uri;
+}
+
+# HTTPS: Reverse Proxy đến API Gateway
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+
+    server_name api.my-ecommerce.com;
+
+    ssl_certificate /etc/letsencrypt/live/api.my-ecommerce.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.my-ecommerce.com/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+
+
+Kiểm tra và reload Nginx:
+sudo nginx -t
+sudo systemctl reload nginx
+
+
+3. Cấu hình tự động gia hạn SSL
+Khuyến nghị: Systemd Timer
+Bước 1: Kích hoạt Certbot Timer
+sudo systemctl enable --now certbot.timer
+
+
+Bước 2: Kiểm tra trạng thái
+sudo systemctl status certbot.timer
+
+
+Bước 3: Kiểm tra lịch chạy
+sudo systemctl list-timers | grep certbot
+
+
+Bước 4: Kiểm tra thử gia hạn
+sudo certbot renew --dry-run
+
+
+Phương pháp thay thế: Cronjob
+Nếu sử dụng Cronjob thay cho Systemd Timer:
+sudo crontab -e
+
+
+Thêm dòng:
+0 3 * * * certbot renew --quiet --deploy-hook "systemctl reload nginx"
+
+
+Cronjob sẽ kiểm tra chứng chỉ mỗi ngày lúc 03:00 và reload Nginx khi chứng chỉ được gia hạn thành công.
+
+Chỉ chọn một trong hai phương pháp: Systemd Timer hoặc Cronjob.
+4. Kiểm tra kết quả
+# Kiểm tra chứng chỉ
+sudo certbot certificates
+
+# Kiểm tra HTTPS
+curl -I https://api.my-ecommerce.com
+
+# Kiểm tra chuyển hướng HTTP sang HTTPS
+curl -I http://api.my-ecommerce.com

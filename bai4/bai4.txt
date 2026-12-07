@@ -1,0 +1,27 @@
+Đoạn cấu hình bổ sung `client_max_body_size` và block `gzip`:
+1. Cấu hình cho phép upload tối đa 10MB
+Thêm vào bên trong block http hoặc server:
+client_max_body_size 10M;
+
+
+2. Cấu hình bật Gzip
+Thêm vào block http trong file /etc/nginx/nginx.conf:
+gzip on;
+gzip_vary on;
+gzip_min_length 1024;
+gzip_comp_level 6;
+gzip_proxied any;
+
+gzip_types
+    text/plain
+    text/css
+    text/html
+    application/javascript
+    application/json
+    application/xml
+    image/svg+xml;
+
+giải thích Zero-downtime reload:
+Zero-downtime Reload là cơ chế cho phép Nginx cập nhật cấu hình mới mà không phải dừng toàn bộ dịch vụ. Khi thực hiện Reload, Nginx tạo các Worker Process mới sử dụng cấu hình mới, trong khi các Worker Process cũ vẫn tiếp tục xử lý những request và kết nối đang hoạt động. Sau khi hoàn thành công việc, các Worker cũ sẽ tự động thoát.
+
+Nhờ cơ chế này, website có thể tiếp tục phục vụ người dùng trong quá trình cập nhật cấu hình, hạn chế tối đa downtime và đảm bảo trải nghiệm khách hàng trên môi trường Production.
